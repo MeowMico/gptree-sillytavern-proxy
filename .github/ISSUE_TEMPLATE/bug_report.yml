@@ -1,0 +1,62 @@
+name: Bug report
+description: Report a reproducible proxy or compatibility problem
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never include GPTree tokens, cookies, CSRF values, proxy API keys, complete headers, or unredacted screenshots.
+
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety check
+      options:
+        - label: I removed all credentials and personal conversation content.
+          required: true
+        - label: I understand this project uses an undocumented upstream interface that may change.
+          required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v0.2.0 or commit SHA
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation method
+      options:
+        - macOS / npm
+        - Linux / npm
+        - Windows / npm
+        - Docker Compose
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Describe the smallest sequence that reproduces the issue.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted logs
+      description: Remove Authorization, Cookie, CSRF, API keys, emails, and conversation content first.
+      render: shell

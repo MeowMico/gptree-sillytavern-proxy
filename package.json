@@ -1,0 +1,43 @@
+{
+  "name": "gptree-sillytavern-proxy",
+  "version": "0.2.0",
+  "description": "Unofficial personal-use proxy that exposes GPTree as an OpenAI-compatible endpoint for SillyTavern.",
+  "author": "MeowMico",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": [
+    "gptree",
+    "sillytavern",
+    "openai-compatible",
+    "self-hosted",
+    "proxy"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:scripts": "tsc -p tsconfig.scripts.json --noEmit",
+    "verify": "npm run typecheck && npm run typecheck:scripts && npm test && npm run build",
+    "test": "node --import tsx scripts/selftest.ts",
+    "check-auth": "node --import tsx scripts/checkAuth.ts",
+    "smoke": "node --import tsx scripts/smoke.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^9.0.1",
+    "fastify": "^4.28.1",
+    "pino": "^9.4.0",
+    "pino-pretty": "^11.2.2",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.10",
+    "tsx": "^4.16.2",
+    "typescript": "^5.5.3"
+  }
+}

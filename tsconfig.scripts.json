@@ -1,0 +1,10 @@
+{
+  // Separate config for build-time helper scripts (e.g. smoke test) that
+  // import from src/ but live outside src/ rootDir. Never shipped to dist/.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "."
+  },
+  "include": ["src/**/*.ts", "scripts/**/*.ts"]
+}

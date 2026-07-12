@@ -1,0 +1,10 @@
+node_modules
+dist
+.env*
+*.log
+.git
+.gitignore
+docs
+README.md
+smoke-output.txt
+.DS_Store

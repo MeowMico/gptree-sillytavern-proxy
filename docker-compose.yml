@@ -1,0 +1,14 @@
+services:
+  gptree-proxy:
+    build: .
+    image: gptree-sillytavern-proxy:latest
+    container_name: gptree-proxy
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - .env
+    environment:
+      # Containers must listen on all interfaces for the host port mapping.
+      HOST: 0.0.0.0
+    # All config flows from .env (see .env.example). No secrets baked into image.
