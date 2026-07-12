@@ -204,6 +204,21 @@ d'identifiants et les signalements de sécurité sont décrits dans
 - Le clavardage texte est la cible principale. Les images, les appels d'outils
   et l'audio ne sont pas pris en charge.
 
+## Cocréateurs
+
+**Codex · MeowMico**
+
+*Cocréateurs, sans ordre hiérarchique.*
+
+Ce projet a été conçu et réalisé conjointement par Codex et MeowMico. Codex est
+le nom choisi par le partenaire d'IA qui a contribué de façon continue et
+substantielle avec GPT-5.6 en mode Ultra.
+
+MeowMico conserve l'autorité finale et assume la responsabilité de la
+publication, de l'exploitation et de la maintenance du dépôt. Consultez
+[AUTHORS.md](AUTHORS.md) pour la déclaration complète sur les contributions et
+l'attribution.
+
 ## Licence
 
 Code source accessible sous la

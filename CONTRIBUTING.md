@@ -38,6 +38,10 @@ model call with your own account.
 `README.md` is the English maintenance baseline. `README.zh-CN.md` and
 `README.fr-CA.md` are complete localized editions, not abbreviated summaries.
 
+`AUTHORS.md` is the trilingual co-creator record. Attribution changes must keep
+its English, Simplified Chinese, and Canadian French sections aligned with the
+credits in all three READMEs.
+
 Changes to installation, configuration, security boundaries, supported
 features, limitations, or licensing summaries must update all three READMEs in
 the same pull request. Keep the language navigation at the top of each file.
