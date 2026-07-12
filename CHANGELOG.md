@@ -14,6 +14,7 @@ Initial public release candidate.
 - Isolated temporary conversations with optional automatic cleanup.
 - Buffered OpenAI-compatible SSE responses for streaming clients.
 - Local proxy API-key protection, Docker support, and fake-upstream self-tests.
+- Complete English, Simplified Chinese, and Canadian French README editions.
 
 ### Security
 

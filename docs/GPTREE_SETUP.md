@@ -1,21 +1,27 @@
-# GPTree 接入说明
+**English** | [简体中文](GPTREE_SETUP.zh-CN.md)
 
-这是一个非官方、个人自用的适配器。GPTree 没有公开 OpenAI 兼容 API，
-当前实现依据其网页客户端使用的接口：
+# GPTree Integration Guide
 
-- POST /api/conversations
-- POST /api/messages/generate
-- text/event-stream 中的 content、done、error 事件
+This is an unofficial adapter for personal use. GPTree does not expose a
+public OpenAI-compatible API. The implementation follows endpoints used by its
+browser client:
 
-GPTree 更新网页接口后，适配器可能需要同步调整。
+- `GET /api/providers`
+- `POST /api/conversations`
+- `POST /api/messages/generate`
+- `content`, `done`, and `error` events from `text/event-stream`
 
-## 1. 模型目录与兜底 Profile
+GPTree web-application changes may require corresponding adapter updates.
 
-酒馆连接 GET /v1/models 时，代理会自动读取 GPTree 的 /api/providers，整理成
-可选模型列表并缓存 10 分钟。之后每次请求根据酒馆发送的 model 自动选用对应
-Profile ID，不会每条消息都重新读取列表。
+## 1. Model Catalog and Fallback Profile
 
-下列配置只作为 GPTree 模型目录暂时不可用时的兜底：
+When a client connects to `GET /v1/models`, the proxy reads GPTree's
+`/api/providers`, converts the available profiles into a model list, and caches
+it for 10 minutes. Each chat request then resolves the requested `model` to its
+Profile ID without fetching the list again.
+
+The following values are used only when the GPTree model catalog is temporarily
+unavailable:
 
 ~~~text
 Provider: google-ai · Profile #4
@@ -28,24 +34,26 @@ GPTREE_MODEL_ID=gemini-2.5-flash
 GPTREE_MODEL_CACHE_TTL_MS=600000
 ~~~
 
-如同一模型存在多个 Profile，酒馆列表会增加 provider 前缀以保持名称唯一。
-GPTree 新增或删除模型后，重启代理可立即刷新，也可等待缓存到期。
+If the same model exists in multiple profiles, the proxy adds a provider prefix
+to keep the client-visible model IDs unique. Restart the proxy to refresh the
+catalog immediately after adding or removing a GPTree model, or wait for the
+cache to expire.
 
-## 2. 获取网页登录凭据
+## 2. Browser Credentials
 
-不要把 Token、Cookie 或 CSRF 值发到聊天中，也不要提交到 Git。
+Never send Token, Cookie, or CSRF values in chat or commit them to Git.
 
-推荐在你自己的 Chrome 中登录 GPTree，然后：
+Sign in to GPTree in your own Chrome profile, then:
 
-1. 打开开发者工具的 Network。
-2. 在 GPTree 发送一条测试消息。
-3. 选择名为 generate、路径为 /api/messages/generate 的请求。
-4. 如果 Request Headers 有 Authorization: Bearer ...，把 Bearer 后面的值
-   仅写入本机 .env 的 GPTREE_AUTH_TOKEN。
-5. 如果 Authorization 为空，则把该请求的 Cookie 和 X-CSRF-TOKEN 分别写入
-   GPTREE_COOKIE 与 GPTREE_CSRF_TOKEN。
+1. Open Developer Tools and select the Network panel.
+2. Send a short test message in a normal GPTree conversation.
+3. Select the `generate` request whose path is `/api/messages/generate`.
+4. If Request Headers contains `Authorization: Bearer ...`, write only the
+   value after `Bearer` to `GPTREE_AUTH_TOKEN` in your local `.env`.
+5. If Authorization is empty, write the request's complete `Cookie` and
+   `X-CSRF-TOKEN` values to `GPTREE_COOKIE` and `GPTREE_CSRF_TOKEN`.
 
-Cookie 值建议加双引号：
+Quote Cookie values because they contain semicolons:
 
 ~~~dotenv
 GPTREE_AUTH_TOKEN=
@@ -53,23 +61,25 @@ GPTREE_COOKIE="cookie-name=value; another=value"
 GPTREE_CSRF_TOKEN=csrf-value
 ~~~
 
-登录态会过期。出现 401、403、419 或返回登录 HTML 时，需要更新这些值。
+Browser sessions expire. Update these values after a 401, 403, or 419 response,
+or when GPTree returns a login HTML page.
 
-## 3. 运行
+## 3. Run
 
 ~~~bash
+npm ci
 cp .env.example .env
-npm install
-npm run dev
+npm run build
+npm start
 ~~~
 
-先检查凭据。该命令不调用模型、不消耗积分：
+Check credentials first without making a model call or consuming credits:
 
 ~~~bash
 npm run check-auth
 ~~~
 
-通过后再进行真实链路测试：
+After access succeeds, the optional end-to-end test makes one real model call:
 
 ~~~bash
 npm run smoke
@@ -77,30 +87,32 @@ npm run smoke
 
 ## 4. SillyTavern
 
-- API：Chat Completion
-- Source：Custom (OpenAI-compatible)
-- Endpoint：http://localhost:3000/v1
-- API Key：.env 中的 PROXY_API_KEY
-- Model：连接后从下拉菜单选择任意 GPTree 可用模型
+- API: `Chat Completion`
+- Source: `Custom (OpenAI-compatible)`
+- Endpoint: `http://127.0.0.1:3000/v1`
+- API Key: `PROXY_API_KEY` from `.env`
+- Model: any GPTree model returned after connecting
 
-不要把 /chat/completions 拼到 Endpoint 后面，酒馆会自动添加。
+Do not append `/chat/completions`; SillyTavern adds it automatically.
 
-## 5. 会话行为
+## 5. Conversation Behavior
 
-酒馆每次请求都会携带完整上下文。代理因此为每次生成创建一个新的 GPTree
-会话，再把 system 消息放进 system_prompt，把其余消息整理成带角色边界的
-单条内容。这样不会把 GPTree 旧历史再次叠加。
+SillyTavern sends the complete context with every request. The proxy therefore
+creates a fresh GPTree conversation for each generation, places system messages
+in `system_prompt`, and converts the remaining role history into one structured
+message. This prevents old GPTree history from being added to the same context
+again.
 
-默认：
+By default, the proxy:
 
-- 开启 GPTree Temporary mode
-- 关闭 GPTree Memory
-- 保留代理创建的会话，便于排错
+- enables GPTree Temporary mode;
+- disables GPTree Memory; and
+- keeps proxy-created conversations for troubleshooting.
 
-如不希望 GPTree 列表累积这些会话，可设置：
+To prevent those conversations from accumulating in GPTree, set:
 
 ~~~dotenv
 GPTREE_DELETE_CONVERSATION=true
 ~~~
 
-该开关只删除本次请求由代理新建的会话。
+This option deletes only the conversation created for the current proxy request.

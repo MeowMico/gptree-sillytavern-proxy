@@ -7,6 +7,8 @@
 - [ ] Run `npm run verify`.
 - [ ] Run the repository credential scan.
 - [ ] Confirm `.env`, `node_modules`, `dist`, logs, and OS metadata are ignored.
+- [ ] Verify language navigation among `README.md`, `README.zh-CN.md`, and `README.fr-CA.md`.
+- [ ] Confirm installation, configuration, limitations, and license summaries match across all three READMEs.
 - [ ] Review `git diff --cached` before the first commit.
 - [ ] Do not add screenshots that show account names, emails, conversations, or headers.
 

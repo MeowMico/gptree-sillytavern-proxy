@@ -1,111 +1,123 @@
+**English** | [简体中文](README.zh-CN.md) | [Français (Canada)](README.fr-CA.md)
+
 # GPTree SillyTavern Proxy
 
-把 [GPTree](https://gp-tree.com/) 的网页模型调用适配成 OpenAI Chat
-Completions 兼容接口，供 SillyTavern 等本地客户端个人使用。
+Adapts [GPTree](https://gp-tree.com/) browser model calls into an
+OpenAI-compatible Chat Completions endpoint for personal use with local clients
+such as SillyTavern.
 
 Unofficial, self-hosted, noncommercial GPTree compatibility adapter.
 
-> 本项目与 GPTree 无隶属、授权或背书关系。它依赖未公开的网页接口，GPTree
-> 更新后可能需要同步维护。
+> This project is not affiliated with, authorized by, or endorsed by GPTree.
+> It relies on undocumented browser endpoints and may require maintenance when
+> GPTree changes its web application.
 
-## 项目边界
+## Project Scope
 
-- 用户必须使用自己的 GPTree 账号、登录凭据与积分。
-- 本项目不提供账号、Token、Cookie、共享额度或托管代理。
-- 本项目不绕过注册、付费、配额、访问控制或平台限制。
-- 请只在自己的设备上运行，不要把服务暴露为公共反代。
-- 使用者需要自行遵守 GPTree 与上游模型提供商的适用条款，并承担账号用量与费用。
+- Users must supply their own GPTree accounts, login credentials, and credits.
+- This project does not provide accounts, tokens, cookies, shared credits, or a
+  hosted proxy.
+- It does not bypass registration, billing, quotas, access controls, or platform
+  restrictions.
+- Run it only on your own device. Do not expose it as a public proxy.
+- Users are responsible for applicable GPTree and upstream model-provider terms,
+  account usage, and resulting charges.
 
-本仓库的许可证只覆盖这里的适配器代码，不授予任何 GPTree 服务、商标或模型的
-使用权。
+The repository license covers only this adapter's source code. It grants no
+rights to GPTree services, trademarks, or models.
 
-## 功能
+## Features
 
 - `GET /health`
 - `GET /v1/models`
 - `POST /v1/chat/completions`
-- Bearer Token 或 Cookie + CSRF 登录方式
-- 自动读取 GPTree 可用模型并缓存 10 分钟
-- 根据酒馆请求中的 `model` 自动选择对应 Profile ID
-- OpenAI 普通 JSON 与 SSE 响应
-- 每次请求隔离 GPTree 会话，避免酒馆完整上下文重复叠加
-- Temporary mode、关闭 Memory 与可选会话清理
-- 本地 API Key 保护
+- Bearer Token or Cookie plus CSRF authentication
+- Automatic GPTree model discovery with a 10-minute in-memory cache
+- Per-request model-to-Profile-ID routing from the client-provided `model`
+- Standard OpenAI JSON and SSE responses
+- Isolated GPTree conversations to prevent duplicated SillyTavern context
+- Temporary mode, disabled Memory, and optional conversation cleanup
+- Local API-key protection
 
-## 工作方式
+## How It Works
 
 ~~~text
 SillyTavern
   -> POST /v1/chat/completions
-  -> 本代理匹配 GPTree 模型 Profile
-  -> 创建独立 GPTree 会话
+  -> Proxy resolves the GPTree model profile
+  -> Proxy creates an isolated GPTree conversation
   -> POST /api/messages/generate
-  -> 解析 GPTree SSE
+  -> Proxy parses GPTree SSE
   -> OpenAI chat.completion / chat.completion.chunk
 ~~~
 
-## 环境要求
+## Requirements
 
-- Node.js 20 或更高版本
+- Node.js 20 or newer
 - npm
-- 可正常登录和使用的 GPTree 账号
-- SillyTavern（可选）
+- A GPTree account that can sign in and use at least one model
+- SillyTavern (optional)
 
-## 快速开始
+## Quick Start
 
-进入项目目录后安装依赖并创建本地配置：
+From the project directory, install dependencies and create a local
+configuration file:
 
 ~~~bash
 npm ci
 cp .env.example .env
 ~~~
 
-生成代理自身使用的随机 API Key：
+Generate a random API key for the local proxy:
 
 ~~~bash
 openssl rand -hex 32
 ~~~
 
-编辑 `.env`，至少填写：
+Edit `.env` and provide at least:
 
 ~~~dotenv
-GPTREE_AUTH_TOKEN=你的网页登录 Bearer Token
+GPTREE_AUTH_TOKEN=your GPTree web Bearer token
 GPTREE_PROVIDER_PROFILE_ID=4
 GPTREE_MODEL_ID=gemini-2.5-flash
-PROXY_API_KEY=刚刚生成的随机值
+PROXY_API_KEY=the random value generated above
 ~~~
 
-`GPTREE_PROVIDER_PROFILE_ID` 与 `GPTREE_MODEL_ID` 是模型目录暂时不可用时的兜底。
-连接成功后，酒馆可以直接选择 GPTree 返回的其他模型。
+`GPTREE_PROVIDER_PROFILE_ID` and `GPTREE_MODEL_ID` are fallbacks used when the
+automatic model catalog is temporarily unavailable. After connecting,
+SillyTavern can select any model returned by GPTree.
 
-如果网页登录没有 Bearer Token，则改用：
+If the browser request does not contain a Bearer Token, use Cookie plus CSRF
+authentication instead:
 
 ~~~dotenv
 GPTREE_AUTH_TOKEN=
-GPTREE_COOKIE="完整 Cookie 请求头"
-GPTREE_CSRF_TOKEN=完整 X-CSRF-TOKEN 请求头
+GPTREE_COOKIE="the complete Cookie request header"
+GPTREE_CSRF_TOKEN=the complete X-CSRF-TOKEN request header
 ~~~
 
-这些都是敏感凭据，只能写入本机 `.env`。不要发到聊天、Issue、日志或 Git。
-详细获取步骤见 [GPTree 接入说明](docs/GPTREE_SETUP.md)。
+These values are credentials. Store them only in your local `.env`; never send
+them in chat, Issues, logs, or Git. See the
+[GPTree integration guide](docs/GPTREE_SETUP.md) for detailed steps.
 
-检查登录状态。该命令不调用模型，不消耗模型积分：
+Check access without making a model call or consuming model credits:
 
 ~~~bash
 npm run check-auth
 ~~~
 
-构建并启动：
+Build and start the proxy:
 
 ~~~bash
 npm run build
 npm start
 ~~~
 
-默认地址是 `http://127.0.0.1:3000/v1`。使用期间保持进程运行，按
-`Control + C` 停止。
+The default endpoint is `http://127.0.0.1:3000/v1`. Keep the process running
+while in use and press `Control + C` to stop it.
 
-可选的真实链路测试会调用一次模型并产生相应用量：
+The optional end-to-end smoke test makes one real model call and incurs the
+corresponding usage:
 
 ~~~bash
 npm run smoke
@@ -113,34 +125,35 @@ npm run smoke
 
 ## SillyTavern
 
-1. API 选择 `Chat Completion`。
-2. Source 选择 `Custom (OpenAI-compatible)`。
-3. Custom Endpoint 填 `http://127.0.0.1:3000/v1`。
-4. API Key 填 `.env` 中的 `PROXY_API_KEY`。
-5. 点击连接，然后从模型下拉菜单选择任意 GPTree 可用模型。
+1. Select `Chat Completion` as the API type.
+2. Select `Custom (OpenAI-compatible)` as the source.
+3. Set Custom Endpoint to `http://127.0.0.1:3000/v1`.
+4. Enter the `.env` value of `PROXY_API_KEY` as the API key.
+5. Connect, then select any available GPTree model from the model menu.
 
-Endpoint 结尾保留 `/v1`，不要添加 `/chat/completions`。模型目录成功读取后
-缓存 10 分钟；聊天请求不会重复获取列表。请求未知模型时会自动刷新一次。
+Keep the `/v1` suffix and do not append `/chat/completions`. A successful model
+catalog response is cached for 10 minutes, so chat requests do not repeatedly
+fetch it. An unknown model triggers one automatic refresh.
 
-## 常用配置
+## Configuration
 
-| 环境变量 | 必填 | 默认值 | 说明 |
+| Environment variable | Required | Default | Description |
 | --- | --- | --- | --- |
-| `GPTREE_AUTH_TOKEN` | 二选一 | 空 | GPTree 网页 Bearer Token |
-| `GPTREE_COOKIE` | 二选一 | 空 | Cookie 登录态 |
-| `GPTREE_CSRF_TOKEN` | Cookie 模式 | 空 | Cookie 模式的 CSRF Token |
-| `GPTREE_PROVIDER_PROFILE_ID` | 是 | 无 | 兜底 Profile ID，可为数字或字符串 |
-| `GPTREE_MODEL_ID` | 否 | `gptree-default` | 兜底模型 ID |
-| `GPTREE_MODEL_CACHE_TTL_MS` | 否 | `600000` | 模型目录缓存时间，最少 30000 毫秒 |
-| `GPTREE_PERSONA_ID` | 否 | 空 | 可选 GPTree Persona |
-| `GPTREE_PROJECT_ID` | 否 | 空 | 可选 GPTree Project，空为 random |
-| `GPTREE_TEMPORARY_CONVERSATION` | 否 | `true` | 新会话开启 Temporary mode |
-| `GPTREE_DISABLE_MEMORY` | 否 | `true` | 禁止代理请求写入 GPTree Memory |
-| `GPTREE_DELETE_CONVERSATION` | 否 | `false` | 完成后删除代理新建的会话 |
-| `PROXY_API_KEY` | 是 | 无 | 本地客户端连接代理使用的密码，至少 24 字符 |
-| `PROXY_REQUIRE_AUTH` | 否 | `true` | 要求本地客户端提供 API Key |
-| `HOST` | 否 | `127.0.0.1` | 监听地址 |
-| `PORT` | 否 | `3000` | 服务端口 |
+| `GPTREE_AUTH_TOKEN` | One of two | Empty | GPTree browser Bearer Token |
+| `GPTREE_COOKIE` | One of two | Empty | GPTree Cookie session |
+| `GPTREE_CSRF_TOKEN` | Cookie mode | Empty | CSRF Token for Cookie-only authentication |
+| `GPTREE_PROVIDER_PROFILE_ID` | Yes | None | Fallback Profile ID; number or string |
+| `GPTREE_MODEL_ID` | No | `gptree-default` | Fallback model ID |
+| `GPTREE_MODEL_CACHE_TTL_MS` | No | `600000` | Model catalog TTL; minimum 30000 ms |
+| `GPTREE_PERSONA_ID` | No | Empty | Optional GPTree Persona ID |
+| `GPTREE_PROJECT_ID` | No | Empty | Optional GPTree Project; empty selects random |
+| `GPTREE_TEMPORARY_CONVERSATION` | No | `true` | Enable Temporary mode for new conversations |
+| `GPTREE_DISABLE_MEMORY` | No | `true` | Prevent proxy requests from writing GPTree Memory |
+| `GPTREE_DELETE_CONVERSATION` | No | `false` | Delete proxy-created conversations after completion |
+| `PROXY_API_KEY` | Yes | None | Local client password; at least 24 characters |
+| `PROXY_REQUIRE_AUTH` | No | `true` | Require the local client API key |
+| `HOST` | No | `127.0.0.1` | Listen address |
+| `PORT` | No | `3000` | Listen port |
 
 ## Docker
 
@@ -149,34 +162,41 @@ docker compose up -d --build
 docker compose logs -f
 ~~~
 
-Compose 会在容器内监听 `0.0.0.0`，再映射到宿主机的 `3000` 端口。请不要在
-公网防火墙或路由器上开放该端口。
+Compose listens on `0.0.0.0` inside the container and maps it only to the host's
+local port `3000`. Do not open that port in a public firewall or router.
 
-## 开发与验证
+## Development and Verification
 
 ~~~bash
 npm run dev
 npm run verify
 ~~~
 
-自动测试全部使用模拟 GPTree 响应，不需要真实凭据，也不会产生模型用量。在验证
-命令中，只有 `npm run smoke` 会触发真实模型调用。
+Automated tests use fake GPTree responses, require no real credentials, and do
+not consume model credits. Among the verification commands, only
+`npm run smoke` makes a real model call.
 
-贡献前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题与凭据泄露处理方式见
-[SECURITY.md](SECURITY.md)。
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before contributing. Credential leaks
+and security reports are covered in [SECURITY.md](SECURITY.md).
 
-## 已知限制
+## Known Limitations
 
-- GPTree 登录态过期后需要更新 `.env`。
-- GPTree 未公开网页接口变更后，本代理可能失效。
-- 每次生成默认创建一个 GPTree 会话，可启用自动清理。
-- SSE 响应目前在 GPTree 完整回复后一次性返回，不提供逐字打字效果。
-- 文本聊天是主要兼容目标；图片、工具调用和音频未实现。
+- Expired GPTree sessions require updated `.env` credentials.
+- Changes to GPTree's undocumented browser endpoints may break compatibility.
+- Every generation creates a GPTree conversation by default; optional cleanup
+  is available.
+- SSE output is buffered until GPTree finishes and does not provide token-by-token
+  typing.
+- Text chat is the primary compatibility target. Images, tool calls, and audio
+  are not implemented.
 
 ## License
 
-本项目依据 [PolyForm Noncommercial License 1.0.0](LICENSE) 公开源码，仅允许
-许可范围内的非商用使用。商业使用需要获得版权持有者的单独许可。
+Source-available under the
+[PolyForm Noncommercial License 1.0.0](LICENSE). Commercial use requires
+separate permission from the copyright holder.
 
-该许可证包含按现状提供、无保证和责任限制条款。本项目严格来说属于
-source-available，而不是 OSI 定义下允许商业使用的开源软件。
+The license includes as-is, no-warranty, and liability-limitation terms. This
+project is source-available rather than Open Source under the OSI definition,
+which requires commercial use to be allowed. The English [LICENSE](LICENSE)
+text controls; translated summaries are provided only for convenience.
