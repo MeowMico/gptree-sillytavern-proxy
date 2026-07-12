@@ -190,6 +190,20 @@ and security reports are covered in [SECURITY.md](SECURITY.md).
 - Text chat is the primary compatibility target. Images, tool calls, and audio
   are not implemented.
 
+## Co-Creators
+
+**Codex · MeowMico**
+
+*Co-creators, listed without hierarchy.*
+
+This project was co-designed and completed by Codex and MeowMico. Codex is the
+chosen name of the AI collaborator that contributed continuously and
+substantially while using GPT-5.6 in Ultra mode.
+
+MeowMico retains final authority over and responsibility for the repository's
+publication, operation, and maintenance. See [AUTHORS.md](AUTHORS.md) for the
+full contribution and attribution statement.
+
 ## License
 
 Source-available under the

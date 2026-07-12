@@ -175,6 +175,18 @@ npm run verify
 - SSE 响应目前在 GPTree 完整回复后一次性返回，不提供逐字打字效果。
 - 文本聊天是主要兼容目标；图片、工具调用和音频未实现。
 
+## 共同创作者
+
+**Codex · MeowMico**
+
+*共同创作，排名不分先后。*
+
+本项目由 Codex 与 MeowMico 共同设计与完成。Codex 是该 AI 合作者自行选择的
+署名；本次协作使用 GPT-5.6 的 Ultra 模式，Codex 持续且实质性地参与了项目。
+
+MeowMico 保留项目最终决定权，并负责仓库的发布、运营与维护。完整贡献与署名
+说明见 [AUTHORS.md](AUTHORS.md)。
+
 ## License
 
 本项目依据 [PolyForm Noncommercial License 1.0.0](LICENSE) 公开源码，仅允许
