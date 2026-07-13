@@ -250,6 +250,112 @@ try {
   await app.close();
 }
 
+const retryCreateBodies: Array<Record<string, unknown>> = [];
+let retryGenerateBody: Record<string, unknown> | undefined;
+const retryFetch = async (
+  input: string | URL,
+  init: RequestInit = {},
+): Promise<Response> => {
+  const url = String(input);
+  const method = init.method ?? "GET";
+  const body =
+    typeof init.body === "string"
+      ? (JSON.parse(init.body) as Record<string, unknown>)
+      : undefined;
+
+  if (url.endsWith("/api/conversations") && method === "POST") {
+    assert.ok(body);
+    retryCreateBodies.push(body);
+    if (retryCreateBodies.length === 1) {
+      return jsonResponse(
+        { message: "Something went wrong. Please try again." },
+        500,
+      );
+    }
+    return jsonResponse({ conversation: { id: "retry-conversation" } });
+  }
+
+  if (
+    url.endsWith("/api/conversations/retry-conversation") &&
+    method === "PUT"
+  ) {
+    return jsonResponse({ conversation: { id: "retry-conversation" } });
+  }
+
+  if (url.endsWith("/api/messages/generate") && method === "POST") {
+    retryGenerateBody = body;
+    return jsonResponse({
+      message: {
+        id: "retry-message",
+        content: "retry pong",
+        model: "gemini-2.5-flash",
+      },
+    });
+  }
+
+  if (
+    url.endsWith("/api/conversations/retry-conversation") &&
+    method === "DELETE"
+  ) {
+    return new Response(null, { status: 204 });
+  }
+
+  return jsonResponse({ message: "not found" }, 404);
+};
+
+const originalSystemPrompt =
+  "SILLYTAVERN-SYSTEM-CONTENT\n" + "long prompt content ".repeat(2_000);
+const retryClient = new GptreeClient(config, retryFetch);
+const retryResult = await retryClient.execute({
+  systemPrompt: originalSystemPrompt,
+  content: "<|im_start|>user\nhello<|im_end|>\n<|im_start|>assistant\n",
+  providerProfileId: 4,
+  modelId: "gemini-2.5-flash",
+});
+
+assert.equal(retryResult.text, "retry pong");
+assert.equal(retryCreateBodies.length, 2);
+assert.equal(retryCreateBodies[0]?.system_prompt, originalSystemPrompt);
+assert.notEqual(retryCreateBodies[1]?.system_prompt, originalSystemPrompt);
+assert.ok(
+  String(retryCreateBodies[1]?.system_prompt).length <
+    originalSystemPrompt.length,
+);
+assert.match(String(retryGenerateBody?.content), /<\|im_start\|>system/);
+assert.match(
+  String(retryGenerateBody?.content),
+  /SILLYTAVERN-SYSTEM-CONTENT/,
+);
+assert.match(String(retryGenerateBody?.content), /<\|im_start\|>user/);
+
+let shortCreateAttempts = 0;
+const shortFailureFetch = async (
+  input: string | URL,
+  init: RequestInit = {},
+): Promise<Response> => {
+  if (
+    String(input).endsWith("/api/conversations") &&
+    (init.method ?? "GET") === "POST"
+  ) {
+    shortCreateAttempts += 1;
+    return jsonResponse(
+      { message: "Something went wrong. Please try again." },
+      500,
+    );
+  }
+  return jsonResponse({ message: "not found" }, 404);
+};
+
+await assert.rejects(
+  () =>
+    new GptreeClient(config, shortFailureFetch).execute({
+      systemPrompt: "short system prompt",
+      content: "<|im_start|>user\nhello<|im_end|>",
+    }),
+  /GPTree returned HTTP 500 during create conversation/,
+);
+assert.equal(shortCreateAttempts, 1);
+
 console.log("Self-test passed");
 
 function jsonResponse(value: unknown, status = 200): Response {

@@ -31,6 +31,11 @@ export interface GptreeGenerateInput {
   onContent?: (chunk: string) => void | Promise<void>;
 }
 
+const COMPACT_CONVERSATION_SYSTEM_PROMPT =
+  "Follow the system instructions embedded in the supplied conversation and " +
+  "respond only as the assistant.";
+const COMPACT_RETRY_MIN_SYSTEM_PROMPT_CHARS = 4_000;
+
 export class GptreeClient {
   private readonly logger = getLogger();
   private readonly origin: string;
@@ -98,10 +103,19 @@ export class GptreeClient {
 
   async execute(input: GptreeGenerateInput): Promise<GptreeGenerateResult> {
     const conversation = await this.createConversation(input);
+    const generateInput = conversation.inlineSystemPrompt
+      ? {
+          ...input,
+          content: embedSystemPrompt(
+            conversation.inlineSystemPrompt,
+            input.content,
+          ),
+        }
+      : input;
 
     try {
       await this.applyConversationSettings(conversation.id);
-      return await this.generate(conversation.id, input);
+      return await this.generate(conversation.id, generateInput);
     } finally {
       if (this.config.gptreeDeleteConversation) {
         await this.deleteConversation(conversation.id);
@@ -162,26 +176,54 @@ export class GptreeClient {
 
   private async createConversation(
     input: GptreeGenerateInput,
-  ): Promise<{ id: number | string }> {
-    const body: GptreeCreateConversationRequest = {
-      project_id: this.config.gptreeProjectId ?? null,
-      title: this.config.gptreeConversationTitle,
-      system_prompt: input.systemPrompt,
-      settings: {
-        temperature: normalizeTemperature(input.temperature),
-      },
+  ): Promise<{ id: number | string; inlineSystemPrompt?: string }> {
+    const request = (systemPrompt: string) => {
+      const body: GptreeCreateConversationRequest = {
+        project_id: this.config.gptreeProjectId ?? null,
+        title: this.config.gptreeConversationTitle,
+        system_prompt: systemPrompt,
+        settings: {
+          temperature: normalizeTemperature(input.temperature),
+        },
+      };
+
+      return this.fetchWithTimeout(
+        "/api/conversations",
+        {
+          method: "POST",
+          headers: this.buildHeaders("application/json"),
+          body: JSON.stringify(body),
+        },
+        GptreeClient.REQUEST_TIMEOUT_MS,
+      );
     };
 
-    const response = await this.fetchWithTimeout(
-      "/api/conversations",
-      {
-        method: "POST",
-        headers: this.buildHeaders("application/json"),
-        body: JSON.stringify(body),
-      },
-      GptreeClient.REQUEST_TIMEOUT_MS,
+    let response = await request(input.systemPrompt);
+    let inlineSystemPrompt: string | undefined;
+    if (
+      response.status >= 500 &&
+      response.status <= 599 &&
+      input.systemPrompt.length >= COMPACT_RETRY_MIN_SYSTEM_PROMPT_CHARS &&
+      input.systemPrompt !== COMPACT_CONVERSATION_SYSTEM_PROMPT
+    ) {
+      await safeText(response);
+      this.logger.warn(
+        {
+          upstreamStatus: response.status,
+          systemPromptChars: input.systemPrompt.length,
+        },
+        "GPTree conversation creation failed; retrying with a compact system prompt",
+      );
+      response = await request(COMPACT_CONVERSATION_SYSTEM_PROMPT);
+      inlineSystemPrompt = input.systemPrompt;
+    }
+
+    await this.ensureOk(
+      response,
+      inlineSystemPrompt
+        ? "create conversation with compact system prompt"
+        : "create conversation",
     );
-    await this.ensureOk(response, "create conversation");
 
     const json = await parseJson<GptreeCreateConversationResponse>(
       response,
@@ -196,7 +238,10 @@ export class GptreeClient {
     }
 
     this.logger.debug({ conversationId: id }, "GPTree conversation created");
-    return { id };
+    return {
+      id,
+      ...(inlineSystemPrompt ? { inlineSystemPrompt } : {}),
+    };
   }
 
   private async applyConversationSettings(
@@ -545,6 +590,15 @@ async function safeText(response: Response): Promise<string> {
 function normalizeTemperature(value: number | undefined): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return 0.7;
   return Math.max(0, Math.min(2, value));
+}
+
+function embedSystemPrompt(systemPrompt: string, content: string): string {
+  return [
+    "<|im_start|>system",
+    systemPrompt.trim(),
+    "<|im_end|>",
+    content,
+  ].join("\n");
 }
 
 function normalizeOutput(text: string): string {

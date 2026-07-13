@@ -108,3 +108,28 @@ GPTREE_DELETE_CONVERSATION=true
 ~~~
 
 该开关只删除本次请求由代理新建的会话。
+
+## 6. 故障排查
+
+### `check-auth` 和 `smoke` 正常，但酒馆在创建会话时报错
+
+`check-auth` 只验证账号访问，`smoke` 使用的 system prompt 也很短。真实酒馆
+请求可能同时包含角色卡、世界书、作者注释、系统指令和聊天历史。GPTree 在使用
+较长或结构复杂的 `system_prompt` 创建会话时，可能只返回笼统的 5xx 错误。
+
+较长 system prompt（当前为 4000 字符及以上）遇到这种 5xx 后，代理会使用精简
+的会话级 system prompt 重试一次。原始系统指令不会被截断或丢弃，而是作为结构化
+`system` 块完整放入生成请求。短请求以及认证、额度、限流和参数校验等其他类型的
+错误不会使用该回退。
+
+请求日志会记录 `systemChars` 与 `promptChars`，但不会记录提示词正文。如精简
+重试仍然失败，只需提供以下脱敏信息：
+
+- 代理版本或 commit
+- 酒馆中选择的公开模型 ID
+- 日志里的 `systemChars` 和 `promptChars`
+- HTTP 状态码与脱敏后的错误文本
+- 新建一个短酒馆聊天后是否能够成功
+
+不要在 Issue 或聊天中发布角色卡、世界书、提示词、Token、Cookie、CSRF 值或
+`.env` 文件。

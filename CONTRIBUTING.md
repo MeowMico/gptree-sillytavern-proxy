@@ -33,6 +33,9 @@ npm run verify
 Run `npm run smoke` only when you intentionally want to make one real GPTree
 model call with your own account.
 
+Read the [Adapter Playbook](docs/ADAPTER_PLAYBOOK.md) before adding another
+upstream integration or changing the observed GPTree request lifecycle.
+
 ## Documentation Languages
 
 `README.md` is the English maintenance baseline. `README.zh-CN.md` and

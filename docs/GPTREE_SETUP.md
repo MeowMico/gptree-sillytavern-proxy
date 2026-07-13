@@ -116,3 +116,33 @@ GPTREE_DELETE_CONVERSATION=true
 ~~~
 
 This option deletes only the conversation created for the current proxy request.
+
+## 6. Troubleshooting
+
+### `check-auth` and `smoke` pass, but SillyTavern fails during conversation creation
+
+`check-auth` only verifies account access, and `smoke` uses a very short system
+prompt. A real SillyTavern request may include a character card, world info,
+author notes, system instructions, and conversation history. GPTree may return a
+generic 5xx response while creating a conversation with that larger or more
+complex `system_prompt`.
+
+After such a 5xx response with a substantial system prompt (currently 4,000
+characters or more), the proxy retries conversation creation once with a
+compact conversation-level system prompt.
+The original system instructions are not discarded or truncated; they are
+preserved as a structured `system` block in the generation payload. Short
+requests and other response classes, including authentication, quota,
+rate-limit, and validation errors, are not retried this way.
+
+The request log includes `systemChars` and `promptChars`, but never the prompt
+text. If the compact retry also fails, report only:
+
+- the proxy version or commit;
+- the client-visible model ID;
+- the `systemChars` and `promptChars` values;
+- the HTTP status and sanitized error text; and
+- whether a short new SillyTavern chat succeeds.
+
+Never post the character card, world info, prompts, Token, Cookie, CSRF value,
+or `.env` file in an Issue or chat.
