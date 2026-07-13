@@ -1,0 +1,16 @@
+# Local environment and credentials
+.env*
+!.env.example
+*.pem
+*.key
+credentials*.json
+
+# Local artifacts
+*.pdf
+*.log
+logs/
+smoke-output.txt
+.DS_Store
+.idea/
+.vscode/
+*.swp

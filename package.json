@@ -1,6 +1,6 @@
 {
   "name": "gptree-sillytavern-proxy",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Unofficial personal-use proxy that exposes GPTree as an OpenAI-compatible endpoint for SillyTavern.",
   "author": "MeowMico",
   "private": true,

@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-07-12
+
 ### Added
 
 - Reusable adapter-development playbook and troubleshooting guidance.
