@@ -166,6 +166,8 @@ npm run verify
 
 贡献前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题与凭据泄露处理方式见
 [SECURITY.md](SECURITY.md)。
+可复用的接口观察与适配流程见
+[Adapter Playbook](docs/ADAPTER_PLAYBOOK.zh-CN.md)。
 
 ## 已知限制
 
@@ -174,6 +176,8 @@ npm run verify
 - 每次生成默认创建一个 GPTree 会话，可启用自动清理。
 - SSE 响应目前在 GPTree 完整回复后一次性返回，不提供逐字打字效果。
 - 文本聊天是主要兼容目标；图片、工具调用和音频未实现。
+- GPTree 使用较长 system prompt 创建会话并返回 5xx 后，代理会用精简的会话级
+  prompt 重试一次，并把原始系统指令完整保留在生成请求中。
 
 ## 共同创作者
 

@@ -178,6 +178,8 @@ not consume model credits. Among the verification commands, only
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before contributing. Credential leaks
 and security reports are covered in [SECURITY.md](SECURITY.md).
+The reusable discovery and implementation process is documented in the
+[Adapter Playbook](docs/ADAPTER_PLAYBOOK.md).
 
 ## Known Limitations
 
@@ -189,6 +191,9 @@ and security reports are covered in [SECURITY.md](SECURITY.md).
   typing.
 - Text chat is the primary compatibility target. Images, tool calls, and audio
   are not implemented.
+- If GPTree returns a 5xx while creating a conversation with a large system
+  prompt, the proxy retries once with a compact conversation-level prompt and
+  preserves the original instructions in the generation payload.
 
 ## Co-Creators
 

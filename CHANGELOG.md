@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+### Added
+
+- Reusable adapter-development playbook and troubleshooting guidance.
+
+### Fixed
+
+- Retry GPTree conversation creation once with a compact conversation-level
+  system prompt after an upstream 5xx response, while preserving the original
+  system instructions in the generation payload. This improves compatibility
+  with large SillyTavern character, world-info, and history prompts.
+
 ## [0.2.0] - 2026-07-12
 
 Initial public release candidate.

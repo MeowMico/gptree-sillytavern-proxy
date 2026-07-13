@@ -191,6 +191,9 @@ commandes de vérification, seule `npm run smoke` effectue un véritable appel.
 Avant de contribuer, consultez [CONTRIBUTING.md](CONTRIBUTING.md). Les fuites
 d'identifiants et les signalements de sécurité sont décrits dans
 [SECURITY.md](SECURITY.md). Ces documents sont maintenus en anglais.
+La méthode réutilisable d'observation et d'adaptation est décrite dans
+l'[Adapter Playbook](docs/ADAPTER_PLAYBOOK.md), maintenu en anglais et en
+chinois simplifié.
 
 ## Limites connues
 
@@ -203,6 +206,10 @@ d'identifiants et les signalements de sécurité sont décrits dans
   n'offre pas d'affichage mot par mot.
 - Le clavardage texte est la cible principale. Les images, les appels d'outils
   et l'audio ne sont pas pris en charge.
+- Si GPTree renvoie une erreur 5xx pendant la création d'une conversation avec
+  une longue consigne système, le mandataire réessaie une fois avec une courte
+  consigne au niveau de la conversation et conserve les instructions originales
+  dans la requête de génération.
 
 ## Cocréateurs
 
